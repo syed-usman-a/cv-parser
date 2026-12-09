@@ -1,3 +1,4 @@
+<img width="568" height="272" alt="applicant-gui" src="https://github.com/user-attachments/assets/02e5c532-3c96-41c7-916b-25c152745546" />
 # CV email parser
 
 The desktop app reads local CV PDFs and saved email messages (`.eml`), extracts the applicant’s name, phone, applied-for role, and stated visa status, and exports the results to Excel.
