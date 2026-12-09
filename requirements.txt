@@ -1,5 +1,6 @@
 openpyxl==3.1.5
 pypdf==7.3.0
+FreeSimpleGUI==5.3.0.post1
 
 # Optional OCR for scanned PDFs also requires pdf2image, pytesseract,
 # and local installations of Poppler and Tesseract with English language data.
