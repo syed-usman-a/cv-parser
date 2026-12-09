@@ -1,8 +1,10 @@
 """Queue local applications, review extracted fields, and export to Excel."""
 
+import os
+import sys
+import tkinter
+from _tkinter import TCL_VERSION, TK_VERSION
 from pathlib import Path
-
-import FreeSimpleGUI as sg
 
 from applicant_inputs import parse_files
 from extract_applicants import FIELDS, write_workbook
@@ -11,6 +13,32 @@ from extract_applicants import FIELDS, write_workbook
 INPUT_FILE_TYPES = (("Applications", "*.pdf *.eml"), ("PDF files", "*.pdf"), ("Email files", "*.eml"))
 WORKBOOK_FILE_TYPES = (("Excel workbook", "*.xlsx"),)
 DIAGNOSTIC_HEADINGS = ("Input #", "Diagnostic", "Field", "PDF page", "Detail")
+
+
+def _load_gui_library():
+    # FreeSimpleGUI initializes Tcl during import. Probe without opening a window.
+    try:
+        tkinter.Tcl()
+    except tkinter.TclError as error:
+        if "Can't find a usable init.tcl" not in str(error) or "TCL_LIBRARY" in os.environ:
+            raise
+
+        libraries = Path(sys.base_prefix) / "tcl"
+        tcl_path = libraries / f"tcl{TCL_VERSION}"
+        if not (tcl_path / "init.tcl").is_file():
+            raise
+
+        os.environ["TCL_LIBRARY"] = str(tcl_path)
+        tk_path = libraries / f"tk{TK_VERSION}"
+        if "TK_LIBRARY" not in os.environ and (tk_path / "tk.tcl").is_file():
+            os.environ["TK_LIBRARY"] = str(tk_path)
+
+    import FreeSimpleGUI
+
+    return FreeSimpleGUI
+
+
+sg = _load_gui_library()
 
 
 def build_window():

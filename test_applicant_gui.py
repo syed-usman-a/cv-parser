@@ -1,9 +1,81 @@
+import os
 import unittest
 from collections import defaultdict, deque
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import MagicMock, Mock, call, patch
 
 import applicant_gui as gui
+
+
+class GuiStartupTests(unittest.TestCase):
+    def setUp(self):
+        base = Path(self.enterContext(TemporaryDirectory()))
+        self.enterContext(patch.object(gui.sys, "base_prefix", str(base)))
+        self.enterContext(patch.multiple(gui, TCL_VERSION="9.10", TK_VERSION="9.11"))
+        self.enterContext(patch.dict(os.environ))
+        os.environ.pop("TCL_LIBRARY", None)
+        os.environ.pop("TK_LIBRARY", None)
+
+        self.tcl = base / "tcl" / "tcl9.10"
+        self.tk = base / "tcl" / "tk9.11"
+        for script in (self.tcl / "init.tcl", self.tk / "tk.tcl"):
+            script.parent.mkdir(parents=True)
+            script.touch()
+        self.probe = self.enterContext(patch.object(gui.tkinter, "Tcl"))
+        self.discovery_error = gui.tkinter.TclError("Can't find a usable init.tcl in the following directories:")
+
+    def test_working_default_discovery_leaves_environment_unchanged(self):
+        self.assertIs(gui._load_gui_library(), gui.sg)
+        self.probe.assert_called_once_with()
+        self.assertNotIn("TCL_LIBRARY", os.environ)
+        self.assertNotIn("TK_LIBRARY", os.environ)
+
+    def test_failed_discovery_uses_versioned_base_installation(self):
+        self.probe.side_effect = self.discovery_error
+        self.assertIs(gui._load_gui_library(), gui.sg)
+        self.assertEqual(os.environ["TCL_LIBRARY"], str(self.tcl))
+        self.assertEqual(os.environ["TK_LIBRARY"], str(self.tk))
+
+    def test_fallback_preserves_an_explicit_tk_library(self):
+        os.environ["TK_LIBRARY"] = "custom-tk"
+        self.probe.side_effect = self.discovery_error
+
+        gui._load_gui_library()
+
+        self.assertEqual(os.environ["TCL_LIBRARY"], str(self.tcl))
+        self.assertEqual(os.environ["TK_LIBRARY"], "custom-tk")
+
+    def test_failure_preserves_an_explicit_tcl_library(self):
+        os.environ["TCL_LIBRARY"] = "custom-tcl"
+        self.probe.side_effect = self.discovery_error
+
+        with self.assertRaises(gui.tkinter.TclError) as caught:
+            gui._load_gui_library()
+
+        self.assertIs(caught.exception, self.discovery_error)
+        self.assertEqual(os.environ["TCL_LIBRARY"], "custom-tcl")
+        self.assertNotIn("TK_LIBRARY", os.environ)
+
+    def test_unrelated_error_does_not_trigger_fallback(self):
+        self.probe.side_effect = gui.tkinter.TclError("Failed to evaluate a user startup script")
+
+        with self.assertRaises(gui.tkinter.TclError):
+            gui._load_gui_library()
+
+        self.assertNotIn("TCL_LIBRARY", os.environ)
+        self.assertNotIn("TK_LIBRARY", os.environ)
+
+    def test_missing_init_script_preserves_original_error(self):
+        (self.tcl / "init.tcl").unlink()
+        self.probe.side_effect = self.discovery_error
+
+        with self.assertRaises(gui.tkinter.TclError) as caught:
+            gui._load_gui_library()
+
+        self.assertIs(caught.exception, self.discovery_error)
+        self.assertNotIn("TCL_LIBRARY", os.environ)
+        self.assertNotIn("TK_LIBRARY", os.environ)
 
 
 class ApplicantGuiTests(unittest.TestCase):
