@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from applicant_inputs import parse_files
-from extract_applicants import FIELDS, MISSING, extract
+from extract_applicants import FIELDS, MISSING, extract, field_values
 
 
 SAMPLES = Path(__file__).resolve().parent
@@ -27,6 +27,27 @@ class ApplicantInputTests(unittest.TestCase):
             parse_files([str(SAMPLES / "ava_stone.pdf")]),
             ([["Ava Stone", "+1 (202) 555-0101", "Systems Engineer", "Golden Visa"]], []),
         )
+
+    def test_standalone_pdfs_with_email_only_contact_extract_names(self):
+        paths = [SAMPLES / "sam_rivera.pdf", SAMPLES / "noor_ellis.pdf"]
+        self.assertEqual(parse_files(paths), ([
+            ["Sam Rivera", MISSING, "Lab Technician", MISSING],
+            ["Noor Ellis", MISSING, "Project Coordinator", MISSING],
+        ], []))
+
+    def test_cv_email_header_allows_a_job_title_and_initial(self):
+        text = "Ava Stone\nSystems Engineer\nastone27@example.com"
+        self.assertEqual(field_values(text)["Name"], ["Ava Stone"])
+        self.assertEqual(field_values(text, email=True)["Name"], [])
+
+    def test_cv_email_header_does_not_treat_organizations_or_references_as_applicants(self):
+        for text in (
+            "Cedar Valley\ninfo@example.com",
+            "Northbank Institute of Technology\nnorthbank@example.com",
+            "Professional references:\nMorgan North\nmorgan.north@example.com",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(field_values(text)["Name"], [])
 
     def test_eml_prefers_plain_and_matches_legacy_merge(self):
         subject = "Application for Data Analyst"

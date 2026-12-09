@@ -35,6 +35,12 @@ SENDER_PROXY = re.compile(r"\b(?:on behalf of (?:the |my )?(?:candidate|applican
                           r"I(?: am|['’]m) (?:a |the )?(?:recruiter|hiring manager))\b", re.I)
 QUOTED = re.compile(r"^(?:-{2,}\s*(?:original|forwarded) message|begin forwarded message:|"
                     r"on .+ wrote:|from:\s+.+)", re.I)
+CV_EMAIL = re.compile(r"(?:e-?mail:\s*)?([\w.+-]+)@[\w-]+(?:\.[\w-]+)+", re.I)
+CV_NAME = re.compile(r"[^\W\d_]+(?:[ '-][^\W\d_]+){1,5}")
+CV_TITLE = re.compile(r"\b(?:engineer|developer|analyst|manager|coordinator|technician|"
+                      r"designer|specialist|consultant|intern|director)\b", re.I)
+CV_ORGANIZATION = re.compile(r"\b(?:company|corp|corporation|inc|ltd|llc|group|institute|"
+                             r"university|college|school|foundation|team|labs?)\b", re.I)
 
 VISA_PATTERNS = {
     "Citizen": r"\b(?:UAE|Emirati)\s+citizen\b",
@@ -139,6 +145,24 @@ def applicant_text(text, email):
     return "\n".join(kept)
 
 
+def cv_header_name(lines, mailbox=None):
+    # A bare address could belong to an organization, so check its username against the printed name.
+    mailbox_words = set(re.findall(r"[^\W\d_]+", mailbox.split("+", 1)[0].casefold())) if mailbox else set()
+    for candidate in reversed(lines):
+        if not CV_NAME.fullmatch(candidate) or CV_TITLE.search(candidate):
+            continue
+        if mailbox:
+            if CV_ORGANIZATION.search(candidate):
+                continue
+            words = re.findall(r"[^\W\d_]+", candidate.casefold())
+            first, last = words[0], words[-1]
+            spellings = {first, last, "".join(words), first + last, first[0] + last}
+            if mailbox_words.isdisjoint(spellings):
+                continue
+        return candidate
+    return None
+
+
 def field_values(text, subject="", email=False):
     text = applicant_text(text, email)
     result = {field: [] for field in FIELDS}
@@ -147,15 +171,14 @@ def field_values(text, subject="", email=False):
     # Repeated labels and an explicit choice on a single phone line are both ambiguous.
     lines = text.splitlines()
     for index, line in enumerate(lines):
-        if not email and "|" in line and "@" in line:
-            if 0 < index < 12 and not result["Name"]:
-                for candidate in reversed(lines[:index]):
-                    if re.search(r"\b(?:engineer|developer|analyst|manager|coordinator|technician|"
-                                 r"designer|specialist|consultant|intern|director)\b", candidate, re.I):
-                        continue
-                    if re.fullmatch(r"[^\W\d_]+(?:[ '-][^\W\d_]+){1,5}", candidate):
-                        result["Name"].append(candidate)
-                        break
+        contact_row = not email and "|" in line and "@" in line
+        if not email and 0 < index < 12 and not result["Name"]:
+            address = CV_EMAIL.fullmatch(line)
+            if contact_row or address:
+                mailbox = address[1] if address else None
+                if candidate := cv_header_name(lines[:index], mailbox):
+                    result["Name"].append(candidate)
+        if contact_row:
             for segment in line.split("|"):
                 if match := PHONE.fullmatch(segment.strip()):
                     result["Phone"].append(match[1])
