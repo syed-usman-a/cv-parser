@@ -1,0 +1,32 @@
+[
+  {
+    "subject": "Application for Systems Engineer",
+    "body": "Dear hiring team,\nFull name: Ava Stone\nPhone: +1 (202) 555-0101\nI currently hold a Golden Visa. I have applied for a Blue Visa.\nKind regards,\nAva Stone",
+    "pdf_path": "ava_stone.pdf"
+  },
+  {
+    "subject": "CV attached",
+    "body": "Hello,\nI am applying for the Data Analyst position.\nRegards,\nLeon Park",
+    "pdf_path": "demo_cv.pdf"
+  },
+  {
+    "subject": "Application — Lab Technician",
+    "body": "My name is Sam Rivera. I plan to apply for a Green Visa.\nI do not hold a Golden Visa.\n\n-----Original Message-----\nName: Robin Lake\nPhone: +1 (202) 555-0199\nVisa status: Blue Visa",
+    "pdf_path": "sam_rivera.pdf"
+  },
+  {
+    "subject": "Application: Project Coordinator",
+    "body": "Name: Noor Ellis\nMobile: 202-555-0104\nPhone: 202-555-0114\nCurrent visa: Work/Employment Visa\nI currently hold a Green Visa.",
+    "pdf_path": "noor_ellis.pdf"
+  },
+  {
+    "subject": "CV for your review",
+    "body": "Role: Design Engineer\nContact number: 2025550105\nI am a UAE citizen.\nBest regards,\nTaylor Reed\n\nProfessional reference:\nName: Morgan North\nPhone: 202.555.0198",
+    "pdf_path": "taylor_reed.pdf"
+  },
+  {
+    "subject": "CV attached",
+    "body": "",
+    "pdf_path": "SyedUsmanAliResumeMissanITSupport.pdf"
+  }
+]
