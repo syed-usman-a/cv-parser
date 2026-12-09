@@ -1,4 +1,4 @@
-<img width="568" height="272" alt="applicant-gui" src="https://github.com/user-attachments/assets/02e5c532-3c96-41c7-916b-25c152745546" />
+
 # CV email parser
 
 The desktop app reads local CV PDFs and saved email messages (`.eml`), extracts the applicant’s name, phone, applied-for role, and stated visa status, and exports the results to Excel.
@@ -34,6 +34,8 @@ If your Python 3.13 executable is named `python3`, use that for the first comman
 Click **Add files…**, select the included `ava_stone.pdf`, then click **Parse files**. The Applicants tab should show **Ava Stone**, **Systems Engineer**, and **Golden Visa**. Click **Export workbook…** to save the results. You can also select several PDFs and EMLs together. Each EML produces one applicant row using its subject, body, and attached PDFs. The Diagnostics tab shows conflicts and read errors.
 
 If the app reports a missing Tkinter or Tcl/Tk installation, run `py -3.13 -m tkinter` on Windows or `python3.13 -m tkinter` on macOS/Linux. A small test window should appear. If it fails, install Tcl/Tk support for that Python interpreter. [Python’s Tkinter documentation](https://docs.python.org/3.13/library/tkinter.html)
+
+<img width="568" height="272" alt="applicant-gui" src="https://github.com/user-attachments/assets/02e5c532-3c96-41c7-916b-25c152745546" />
 
 ## Parse email records from JSON
 
