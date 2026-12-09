@@ -266,6 +266,24 @@ def unique(field, values):
     return found
 
 
+def merge_fields(email, cv, report):
+    row = []
+    for field in FIELDS:
+        first, second = unique(field, email[field]), unique(field, cv[field])
+        selected = first or second
+        value = next(iter(selected.values())) if len(selected) == 1 else MISSING
+        if len(selected) > 1:
+            source = "email" if first else "CV"
+            report("ambiguous_values", f"Multiple {source} values: " + " | ".join(selected.values()), field)
+        if first and second and first.keys() != second.keys():
+            if field == "Visa status":
+                value = MISSING
+            report("source_contradiction", "Email: " + " | ".join(first.values()) +
+                   ". CV: " + " | ".join(second.values()), field)
+        row.append(value)
+    return row
+
+
 def extract(records, base):
     rows, diagnostics = [], []
     for number, record in enumerate(records, 1):
@@ -289,22 +307,7 @@ def extract(records, base):
             report("invalid_input", "force_ocr must be a JSON boolean. Used false.")
             force = False
         cv_text = read_pdf(base / path, force, lambda c, p, d: report(c, d, "PDF", p)) if path else ""
-        cv = field_values(cv_text)
-        row = []
-        for field in FIELDS:
-            first, second = unique(field, email[field]), unique(field, cv[field])
-            selected = first or second
-            value = next(iter(selected.values())) if len(selected) == 1 else MISSING
-            if len(selected) > 1:
-                source = "email" if first else "CV"
-                report("ambiguous_values", f"Multiple {source} values: " + " | ".join(selected.values()), field)
-            if first and second and first.keys() != second.keys():
-                if field == "Visa status":
-                    value = MISSING
-                report("source_contradiction", "Email: " + " | ".join(first.values()) +
-                       ". CV: " + " | ".join(second.values()), field)
-            row.append(value)
-        rows.append(row)
+        rows.append(merge_fields(email, field_values(cv_text), report))
     return rows, diagnostics
 
 
